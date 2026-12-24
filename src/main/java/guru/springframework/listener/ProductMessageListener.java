@@ -31,6 +31,11 @@ public class ProductMessageListener {
         log.info("Received <" + message + ">");
         Long id = Long.valueOf(message.get("id"));
         Product product = productRepository.findById(id).orElse(null);
+        if (product == null) {
+            // The product was deleted after the message was sent. Failing here would requeue it forever.
+            log.warn("Ignoring message for missing product " + id);
+            return;
+        }
         product.setMessageReceived(true);
         product.setMessageCount(product.getMessageCount() + 1);
 
